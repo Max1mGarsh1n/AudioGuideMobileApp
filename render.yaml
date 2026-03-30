@@ -1,0 +1,80 @@
+services:
+  - type: web
+    name: audioguide-backend
+    runtime: docker
+    rootDir: AudioGuideMobileAppBackend
+    dockerContext: ./AudioGuideMobileAppBackend
+    dockerfilePath: ./AudioGuideMobileAppBackend/Dockerfile
+    plan: starter
+    autoDeployTrigger: commit
+    healthCheckPath: /api/v1/auth/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: audioguide-db
+          property: connectionString
+      - key: DB_USER
+        fromDatabase:
+          name: audioguide-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: audioguide-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_EXPIRATION
+        value: "3600000"
+      - key: JWT_REFRESH_EXPIRATION
+        value: "2592000000"
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: RABBITMQ_HOST
+        fromService:
+          type: pserv
+          name: audioguide-rabbitmq
+          property: host
+      - key: RABBITMQ_PORT
+        value: "5672"
+      - key: RABBITMQ_USER
+        value: guest
+      - key: RABBITMQ_PASSWORD
+        sync: false
+      - key: YANDEX_FOLDER_ID
+        sync: false
+      - key: YANDEX_API_KEY
+        sync: false
+      - key: YANDEX_STORAGE_ACCESS_KEY
+        sync: false
+      - key: YANDEX_STORAGE_SECRET_KEY
+        sync: false
+      - key: YANDEX_STORAGE_BUCKET
+        sync: false
+      - key: YANDEX_STORAGE_ENDPOINT
+        value: https://storage.yandexcloud.net
+      - key: YANDEX_STORAGE_REGION
+        value: ru-central1
+
+  - type: pserv
+    name: audioguide-rabbitmq
+    runtime: image
+    image:
+      url: docker.io/library/rabbitmq:3.12-management-alpine
+    plan: starter
+    envVars:
+      - key: RABBITMQ_DEFAULT_USER
+        value: guest
+      - key: RABBITMQ_DEFAULT_PASS
+        sync: false
+    disk:
+      name: rabbitmq-data
+      mountPath: /var/lib/rabbitmq
+      sizeGB: 1
+
+databases:
+  - name: audioguide-db
+    databaseName: audioguide3
+    user: audioguide
+    plan: starter
